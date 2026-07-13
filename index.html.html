@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>空調批發訂單管理系統</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Microsoft JhengHei',Arial,sans-serif;font-size:14px;background:#f5f5f5;color:#333}
+.header{background:#2c3e50;color:white;padding:16px 24px;display:flex;align-items:center;gap:12px}
+.header h1{font-size:18px;font-weight:500}
+.container{max-width:1000px;margin:0 auto;padding:20px}
+.tabs{display:flex;gap:4px;border-bottom:2px solid #ddd;margin-bottom:20px;flex-wrap:wrap}
+.tab{padding:10px 18px;cursor:pointer;border:none;background:none;font-size:14px;color:#666;border-bottom:2px solid transparent;margin-bottom:-2px}
+.tab.active{color:#2c3e50;border-bottom-color:#2c3e50;font-weight:500}
+.tab:hover{color:#2c3e50}
+.section{display:none}.section.active{display:block}
+label{display:block;font-size:12px;color:#666;margin-bottom:4px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:6px;font-size:14px;font-family:inherit;background:white}
+input:focus,select:focus{outline:none;border-color:#2c3e50}
+.btn{padding:8px 16px;border-radius:6px;font-size:14px;cursor:pointer;border:1px solid #ddd;background:white;color:#333}
+.btn:hover{background:#f0f0f0}
+.btn-primary{background:#2c3e50;color:white;border-color:#2c3e50}
+.btn-primary:hover{background:#1a252f}
+.btn-danger{color:#e74c3c;border-color:#e74c3c}
+.btn-danger:hover{background:#fdf0ef}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-success{background:#27ae60;color:white;border-color:#27ae60}
+.btn-success:hover{background:#1e8449}
+.card{background:white;border:1px solid #ddd;border-radius:10px;padding:16px 20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,0.05)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.form-row{margin-bottom:12px}
+.section-title{font-size:16px;font-weight:500;margin-bottom:16px;color:#2c3e50}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500}
+.badge-yes{background:#d5f5e3;color:#1e8449}
+.badge-no{background:#fde8e8;color:#c0392b}
+.stat-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.stat{background:white;border:1px solid #ddd;border-radius:10px;padding:16px;text-align:center}
+.stat-label{font-size:12px;color:#666;margin-bottom:6px}
+.stat-val{font-size:24px;font-weight:500;color:#2c3e50}
+.item-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.item-row input{flex:1}
+.item-row .w70{flex:0 0 70px}
+.item-row .w110{flex:0 0 110px}
+.total-row{display:flex;justify-content:flex-end;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid #eee;align-items:center}
+.order-card{background:white;border:1px solid #ddd;border-radius:10px;padding:16px 20px;margin-bottom:10px}
+.order-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;flex-wrap:wrap;gap:8px}
+.order-meta{font-size:12px;color:#888;margin-bottom:8px}
+.order-items{font-size:13px;color:#555;margin-bottom:12px;padding:8px;background:#f9f9f9;border-radius:6px}
+.order-status{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.chk-label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px}
+.chk-label input[type=checkbox]{width:16px;height:16px;accent-color:#2c3e50}
+.empty{text-align:center;padding:40px;color:#aaa;font-size:15px}
+.toast{position:fixed;top:20px;right:20px;padding:12px 20px;border-radius:8px;font-size:14px;display:none;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.15)}
+.toast.show{display:block}
+.toast-ok{background:#d5f5e3;color:#1e8449;border:1px solid #a9dfbf}
+.toast-err{background:#fde8e8;color:#c0392b;border:1px solid #f5b7b1}
+.loading{text-align:center;padding:30px;color:#aaa}
+.filter-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.filter-bar input,.filter-bar select{width:auto;flex:1;min-width:140px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:10px 12px;background:#f5f5f5;border-bottom:2px solid #ddd;color:#555;font-weight:500}
+td{padding:10px 12px;border-bottom:1px solid #eee;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafafa}
+.bar-bg{background:#eee;border-radius:4px;height:8px;margin-top:4px}
+.bar-fill{background:#2c3e50;height:100%;border-radius:4px}
+.unpaid-total{background:#fde8e8;border:1px solid #f5b7b1;border-radius:10px;padding:16px 20px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center}
+/* 客戶選單 */
+.customer-input-wrap{position:relative}
+.customer-input-wrap select{margin-bottom:6px}
+.customer-toggle{font-size:12px;color:#2c3e50;cursor:pointer;text-decoration:underline;display:inline-block;margin-bottom:6px}
+/* 客戶管理 */
+.customer-list-item{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border:1px solid #eee;border-radius:8px;margin-bottom:8px;background:white}
+.customer-list-item:hover{background:#f9f9f9}
+.customer-tag{display:inline-block;background:#eaf4fb;color:#2980b9;border-radius:4px;padding:2px 8px;font-size:12px;margin-right:4px}
+.add-customer-form{display:flex;gap:8px;margin-bottom:16px}
+.add-customer-form input{flex:1}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <svg width="24" height="24" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+  <h1>空調批發訂單管理系統</h1>
+</div>
+
+<div class="container">
+<div id="toast" class="toast"></div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('add')">＋ 新增訂單</button>
+  <button class="tab" onclick="switchTab('list')">📋 訂單清單</button>
+  <button class="tab" onclick="switchTab('unpaid')">⚠️ 未收款清單</button>
+  <button class="tab" onclick="switchTab('stats')">📊 統計報表</button>
+  <button class="tab" onclick="switchTab('customers')">👥 客戶管理</button>
+</div>
+
+<!-- 新增訂單 -->
+<div class="section active" id="tab-add">
+  <div class="card">
+    <div class="section-title">訂單基本資料</div>
+    <div class="grid2">
+      <div class="form-row">
+        <label>客戶名稱 *</label>
+        <div class="customer-input-wrap">
+          <select id="f-customer-select" onchange="onCustomerSelect()">
+            <option value="">-- 請選擇客戶 --</option>
+          </select>
+          <span class="customer-toggle" onclick="toggleCustomerInput()">✏️ 自行輸入新客戶</span>
+          <input id="f-customer-text" placeholder="輸入新客戶名稱" style="display:none" />
+        </div>
+      </div>
+      <div class="form-row"><label>訂單日期 *</label><input type="date" id="f-date" /></div>
+    </div>
+    <div class="form-row"><label>備註</label><input id="f-note" placeholder="選填" /></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">設備明細</div>
+    <div style="display:flex;gap:8px;font-size:12px;color:#888;margin-bottom:8px;padding:0 4px">
+      <span style="flex:1">型號</span>
+      <span style="flex:0 0 70px">數量</span>
+      <span style="flex:0 0 110px">單價 ($)</span>
+      <span style="width:36px"></span>
+    </div>
+    <div id="items-list"></div>
+    <button class="btn" onclick="addItem()" style="width:100%;margin-top:6px">＋ 新增設備型號</button>
+    <div class="total-row">
+      <span style="color:#666">訂單總額</span>
+      <span id="order-total" style="font-size:22px;font-weight:500;color:#2c3e50">$0</span>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:flex-end;gap:8px">
+    <button class="btn" onclick="clearForm()">清除</button>
+    <button class="btn btn-primary" id="btn-submit" onclick="submitOrder()">建立訂單</button>
+  </div>
+</div>
+
+<!-- 訂單清單 -->
+<div class="section" id="tab-list">
+  <div class="filter-bar">
+    <input id="search" placeholder="搜尋客戶名稱或型號..." oninput="renderList()" />
+    <select id="filter-customer" onchange="renderList()"><option value="">全部客戶</option></select>
+    <select id="filter-ship" onchange="renderList()">
+      <option value="">全部出貨狀態</option>
+      <option value="1">已出貨</option>
+      <option value="0">未出貨</option>
+    </select>
+    <select id="filter-pay" onchange="renderList()">
+      <option value="">全部收款狀態</option>
+      <option value="1">已收款</option>
+      <option value="0">未收款</option>
+    </select>
+    <button class="btn" onclick="loadOrders()">🔄 重新整理</button>
+  </div>
+  <div id="list-container"><div class="loading">載入中...</div></div>
+</div>
+
+<!-- 未收款清單 -->
+<div class="section" id="tab-unpaid">
+  <div id="unpaid-container"></div>
+</div>
+
+<!-- 統計報表 -->
+<div class="section" id="tab-stats">
+  <div class="stat-cards" id="stat-cards"></div>
+  <div class="card">
+    <div class="section-title">各客戶出貨金額排行</div>
+    <div id="customer-stats"></div>
+  </div>
+</div>
+
+<!-- 客戶管理 -->
+<div class="section" id="tab-customers">
+  <div class="card">
+    <div class="section-title">新增客戶</div>
+    <div class="add-customer-form">
+      <input id="new-customer-name" placeholder="客戶名稱，例：台北冷氣行" />
+      <input id="new-customer-phone" placeholder="電話（選填）" style="max-width:160px" />
+      <input id="new-customer-contact" placeholder="聯絡人（選填）" style="max-width:120px" />
+      <button class="btn btn-primary" onclick="addCustomer()">新增</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-title">客戶清單</div>
+    <div id="customer-list-container"><div class="loading">載入中...</div></div>
+  </div>
+</div>
+</div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbw5JOA9eC8Wvp6AXqmo6m4S37pyWuY0x0se6dTZfujK9FiK5avPyyBoglFrTJtBCPV9Xw/exec';
+let orders = [];
+let customers = JSON.parse(localStorage.getItem('ac_customers') || '[]');
+let itemCount = 0;
+let useTextInput = false;
+
+document.getElementById('f-date').value = new Date().toISOString().slice(0,10);
+
+function saveCustomers(){ localStorage.setItem('ac_customers', JSON.stringify(customers)); }
+
+function showToast(msg, type='ok'){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show toast-' + type;
+  setTimeout(()=>t.classList.remove('show'), 3500);
+}
+
+function fmt(n){ return '$' + Math.round(n).toLocaleString(); }
+
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('active',['add','list','unpaid','stats','customers'][i]===t));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  if(t==='list'){ if(orders.length===0) loadOrders(); else renderList(); }
+  if(t==='unpaid'){ if(orders.length===0) loadOrders().then(()=>renderUnpaid()); else renderUnpaid(); }
+  if(t==='stats'){ if(orders.length===0) loadOrders().then(()=>renderStats()); else renderStats(); }
+  if(t==='customers') renderCustomerList();
+}
+
+// ── 客戶下拉選單 ──
+function refreshCustomerSelects(){
+  const selects = ['f-customer-select','filter-customer'];
+  selects.forEach(id=>{
+    const el = document.getElementById(id);
+    const val = el.value;
+    const isFilter = id === 'filter-customer';
+    el.innerHTML = isFilter ? '<option value="">全部客戶</option>' : '<option value="">-- 請選擇客戶 --</option>';
+    customers.forEach(c=>{
+      const o = document.createElement('option');
+      o.value = c.name; o.textContent = c.name;
+      el.appendChild(o);
+    });
+    el.value = val;
+  });
+}
+
+function onCustomerSelect(){
+  if(document.getElementById('f-customer-select').value){
+    document.getElementById('f-customer-text').style.display='none';
+    useTextInput = false;
+  }
+}
+
+function toggleCustomerInput(){
+  useTextInput = !useTextInput;
+  const txt = document.getElementById('f-customer-text');
+  const sel = document.getElementById('f-customer-select');
+  if(useTextInput){
+    txt.style.display='block'; txt.focus();
+    sel.value='';
+    document.querySelector('.customer-toggle').textContent='📋 從清單選擇';
+  } else {
+    txt.style.display='none';
+    document.querySelector('.customer-toggle').textContent='✏️ 自行輸入新客戶';
+  }
+}
+
+function getCustomerName(){
+  if(useTextInput) return document.getElementById('f-customer-text').value.trim();
+  return document.getElementById('f-customer-select').value.trim();
+}
+
+// ── 客戶管理 ──
+function addCustomer(){
+  const name = document.getElementById('new-customer-name').value.trim();
+  if(!name){showToast('請輸入客戶名稱','err');return}
+  if(customers.find(c=>c.name===name)){showToast('此客戶已存在','err');return}
+  customers.push({
+    name,
+    phone: document.getElementById('new-customer-phone').value.trim(),
+    contact: document.getElementById('new-customer-contact').value.trim()
+  });
+  saveCustomers();
+  document.getElementById('new-customer-name').value='';
+  document.getElementById('new-customer-phone').value='';
+  document.getElementById('new-customer-contact').value='';
+  refreshCustomerSelects();
+  renderCustomerList();
+  showToast('✓ 客戶已新增');
+}
+
+function deleteCustomer(name){
+  if(!confirm('確定刪除客戶「'+name+'」？'))return;
+  customers = customers.filter(c=>c.name!==name);
+  saveCustomers();
+  refreshCustomerSelects();
+  renderCustomerList();
+  showToast('已刪除');
+}
+
+function renderCustomerList(){
+  const c = document.getElementById('customer-list-container');
+  if(!customers.length){c.innerHTML='<div class="empty">尚無客戶，請在上方新增</div>';return}
+  c.innerHTML = customers.map(c=>`
+<div class="customer-list-item">
+  <div>
+    <span style="font-weight:500;font-size:15px">${c.name}</span>
+    ${c.contact?`<span class="customer-tag">👤 ${c.contact}</span>`:''}
+    ${c.phone?`<span class="customer-tag">📞 ${c.phone}</span>`:''}
+  </div>
+  <button class="btn btn-danger btn-sm" onclick="deleteCustomer('${c.name}')">刪除</button>
+</div>`).join('');
+}
+
+// ── 訂單 API ──
+async function loadOrders(){
+  document.getElementById('list-container').innerHTML='<div class="loading">載入中...</div>';
+  try{
+    const r = await fetch(API + '?action=getOrders');
+    const data = await r.json();
+    if(!Array.isArray(data)) throw new Error('格式錯誤');
+    orders = data.map(o=>({
+      ...o,
+      items: typeof o.items==='string'?JSON.parse(o.items||'[]'):(o.items||[]),
+      total: parseFloat(o.total)||0,
+      shipped: o.shipped==='TRUE'||o.shipped===true,
+      paid: o.paid==='TRUE'||o.paid===true,
+      invoiced: o.invoiced==='TRUE'||o.invoiced===true
+    })).reverse();
+    renderList();
+    return orders;
+  }catch(e){
+    document.getElementById('list-container').innerHTML='<div class="empty">❌ 載入失敗，請按重新整理</div>';
+  }
+}
+
+function addItem(model='',qty=1,price=''){
+  const id = ++itemCount;
+  const div = document.createElement('div');
+  div.className='item-row'; div.id='item-'+id;
+  div.innerHTML=`
+    <input style="flex:1" placeholder="型號，例：CS-UX71BA2" value="${model}" oninput="calcTotal()" />
+    <input class="w70" type="number" min="1" value="${qty}" oninput="calcTotal()" />
+    <input class="w110" type="number" min="0" placeholder="0" value="${price}" oninput="calcTotal()" />
+    <button class="btn btn-danger btn-sm" onclick="document.getElementById('item-${id}').remove();calcTotal()">刪除</button>`;
+  document.getElementById('items-list').appendChild(div);
+  calcTotal();
+}
+
+function calcTotal(){
+  let t=0;
+  document.querySelectorAll('.item-row').forEach(row=>{
+    const ins=row.querySelectorAll('input');
+    t+=(parseFloat(ins[1].value)||0)*(parseFloat(ins[2].value)||0);
+  });
+  document.getElementById('order-total').textContent=fmt(t);
+}
+
+function clearForm(){
+  document.getElementById('f-customer-select').value='';
+  document.getElementById('f-customer-text').value='';
+  document.getElementById('f-note').value='';
+  document.getElementById('f-date').value=new Date().toISOString().slice(0,10);
+  document.getElementById('items-list').innerHTML='';
+  itemCount=0; calcTotal();
+}
+
+async function submitOrder(){
+  const customer = getCustomerName();
+  const date = document.getElementById('f-date').value;
+  if(!customer||!date){showToast('請選擇或輸入客戶名稱與日期','err');return}
+  const items=[];let total=0;
+  document.querySelectorAll('.item-row').forEach(row=>{
+    const ins=row.querySelectorAll('input');
+    const model=ins[0].value.trim(),qty=parseFloat(ins[1].value)||0,price=parseFloat(ins[2].value)||0;
+    if(model&&qty>0){items.push({model,qty,price,subtotal:qty*price});total+=qty*price}
+  });
+  if(!items.length){showToast('請至少新增一項設備','err');return}
+
+  // 如果是新客戶（自由輸入），自動加入客戶清單
+  if(useTextInput && customer && !customers.find(c=>c.name===customer)){
+    customers.push({name:customer, phone:'', contact:''});
+    saveCustomers();
+    refreshCustomerSelects();
+  }
+
+  const btn=document.getElementById('btn-submit');
+  btn.textContent='儲存中...';btn.disabled=true;
+  try{
+    const r=await fetch(API,{
+      method:'POST',
+      headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({action:'addOrder',date,customer,items,total,note:document.getElementById('f-note').value.trim()})
+    });
+    const d=await r.json();
+    if(d.success){
+      showToast('✓ 訂單已儲存至 Google Sheets！');
+      clearForm(); orders=[]; loadOrders();
+    } else {
+      showToast('儲存失敗：'+(d.error||'未知錯誤'),'err');
+    }
+  }catch(e){
+    showToast('連線失敗：'+e.message,'err');
+  }
+  btn.textContent='建立訂單';btn.disabled=false;
+}
+
+async function toggleField(id,field,val){
+  try{
+    await fetch(API,{
+      method:'POST',
+      headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({action:'updateOrder',id,field,value:val})
+    });
+    const o=orders.find(x=>x.id==id);
+    if(o) o[field]=val;
+  }catch(e){showToast('更新失敗','err');}
+}
+
+async function deleteOrder(id){
+  if(!confirm('確定要刪除這筆訂單嗎？'))return;
+  try{
+    await fetch(API,{
+      method:'POST',
+      headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({action:'deleteOrder',id})
+    });
+    orders=orders.filter(x=>x.id!=id);
+    renderList(); showToast('已刪除');
+  }catch(e){showToast('刪除失敗','err');}
+}
+
+function renderList(){
+  const q=(document.getElementById('search').value||'').toLowerCase();
+  const fc=document.getElementById('filter-customer').value;
+  const fs=document.getElementById('filter-ship').value;
+  const fp=document.getElementById('filter-pay').value;
+  const list=orders.filter(o=>{
+    if(q&&!o.customer.toLowerCase().includes(q)&&!o.items.some(i=>i.model&&i.model.toLowerCase().includes(q)))return false;
+    if(fc&&o.customer!==fc)return false;
+    if(fs!==''&&o.shipped!==(fs==='1'))return false;
+    if(fp!==''&&o.paid!==(fp==='1'))return false;
+    return true;
+  });
+  const c=document.getElementById('list-container');
+  if(!list.length){c.innerHTML='<div class="empty">沒有符合的訂單</div>';return}
+  c.innerHTML=list.map(o=>`
+<div class="order-card">
+  <div class="order-header">
+    <div>
+      <span style="font-weight:500;font-size:16px">${o.customer}</span>
+      ${o.note?`<span style="color:#aaa;font-size:12px;margin-left:8px">${o.note}</span>`:''}
+    </div>
+    <span style="font-size:18px;font-weight:500;color:#2c3e50">${fmt(o.total)}</span>
+  </div>
+  <div class="order-meta">${o.date}</div>
+  <div class="order-items">${o.items.map(i=>`${i.model} × ${i.qty} 台　= ${fmt(i.subtotal)}`).join('<br>')}</div>
+  <div class="order-status">
+    <label class="chk-label"><input type="checkbox" ${o.shipped?'checked':''} onchange="toggleField('${o.id}','shipped',this.checked)" /> 已出貨</label>
+    <label class="chk-label"><input type="checkbox" ${o.paid?'checked':''} onchange="toggleField('${o.id}','paid',this.checked)" /> 已收款</label>
+    <label class="chk-label"><input type="checkbox" ${o.invoiced?'checked':''} onchange="toggleField('${o.id}','invoiced',this.checked)" /> 已開發票</label>
+    <div style="margin-left:auto">
+      <button class="btn btn-danger btn-sm" onclick="deleteOrder('${o.id}')">刪除</button>
+    </div>
+  </div>
+</div>`).join('');
+}
+
+function renderUnpaid(){
+  const unpaid=orders.filter(o=>!o.paid);
+  const c=document.getElementById('unpaid-container');
+  if(!unpaid.length){c.innerHTML='<div class="empty">🎉 目前沒有未收款訂單</div>';return}
+  const total=unpaid.reduce((s,o)=>s+o.total,0);
+  c.innerHTML=`
+<div class="unpaid-total">
+  <div><div style="font-size:13px;color:#c0392b;margin-bottom:4px">未收款筆數</div>
+  <div style="font-size:28px;font-weight:500;color:#c0392b">${unpaid.length} 筆</div></div>
+  <div style="text-align:right"><div style="font-size:13px;color:#c0392b;margin-bottom:4px">未收款總額</div>
+  <div style="font-size:28px;font-weight:500;color:#c0392b">${fmt(total)}</div></div>
+</div>
+${unpaid.map(o=>`
+<div class="order-card">
+  <div class="order-header">
+    <div><span style="font-weight:500;font-size:16px">${o.customer}</span>
+    <span style="color:#aaa;font-size:13px;margin-left:8px">${o.date}</span></div>
+    <span style="font-size:18px;font-weight:500;color:#c0392b">${fmt(o.total)}</span>
+  </div>
+  <div class="order-items">${o.items.map(i=>i.model+'×'+i.qty+'台').join('　')}</div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="badge ${o.shipped?'badge-yes':'badge-no'}">${o.shipped?'已出貨':'未出貨'}</span>
+    <span class="badge ${o.invoiced?'badge-yes':'badge-no'}">${o.invoiced?'已開票':'未開票'}</span>
+    <div style="margin-left:auto">
+      <button class="btn btn-success btn-sm" onclick="markPaid('${o.id}')">✓ 標記已收款</button>
+    </div>
+  </div>
+</div>`).join('')}`;
+}
+
+async function markPaid(id){
+  await toggleField(id,'paid',true);
+  renderUnpaid(); showToast('已標記收款');
+}
+
+function renderStats(){
+  const total=orders.reduce((s,o)=>s+o.total,0);
+  const shipped=orders.filter(o=>o.shipped).reduce((s,o)=>s+o.total,0);
+  const unpaid=orders.filter(o=>!o.paid).reduce((s,o)=>s+o.total,0);
+  document.getElementById('stat-cards').innerHTML=`
+<div class="stat"><div class="stat-label">訂單總金額</div><div class="stat-val">${fmt(total)}</div></div>
+<div class="stat"><div class="stat-label">已出貨金額</div><div class="stat-val" style="color:#27ae60">${fmt(shipped)}</div></div>
+<div class="stat"><div class="stat-label">未收款金額</div><div class="stat-val" style="color:#e74c3c">${fmt(unpaid)}</div></div>`;
+  const byC={};
+  orders.forEach(o=>{
+    if(!byC[o.customer])byC[o.customer]={total:0,shipped:0,count:0};
+    byC[o.customer].total+=o.total;
+    if(o.shipped)byC[o.customer].shipped+=o.total;
+    byC[o.customer].count++;
+  });
+  const sorted=Object.entries(byC).sort((a,b)=>b[1].total-a[1].total);
+  const maxV=sorted.length?sorted[0][1].total:1;
+  document.getElementById('customer-stats').innerHTML=sorted.length?`
+<table>
+<thead><tr><th>客戶</th><th>筆數</th><th>已出貨</th><th>總金額</th><th>佔比</th></tr></thead>
+<tbody>${sorted.map(([name,d])=>`
+<tr>
+  <td style="font-weight:500">${name}</td>
+  <td>${d.count}</td>
+  <td style="color:#27ae60">${fmt(d.shipped)}</td>
+  <td style="font-weight:500">${fmt(d.total)}</td>
+  <td style="width:160px"><div class="bar-bg"><div class="bar-fill" style="width:${Math.round(d.total/maxV*100)}%"></div></div></td>
+</tr>`).join('')}
+</tbody></table>`:'<div class="empty">尚無資料</div>';
+}
+
+// 初始化
+refreshCustomerSelects();
+renderCustomerList();
+addItem();
+loadOrders();
+</script>
+</body>
+</html>
